@@ -10,5 +10,5 @@ export interface Contact {
 export const contacts: Contact[] = [
 	{ type: 'email', value: 'ilyas.aydin.ce@gmail.com', public: true },
 	{ type: 'github', value: 'https://github.com/AydinIlyas', public: true },
-	{ type: 'linkedin', value: 'https://www.linkedin.com/in/ilyas-aydin-8051b623b', public: true },
+	{ type: 'linkedin', value: 'https://www.linkedin.com/in/ilyas-a-8051b623b', public: true },
 ];
