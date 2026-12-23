@@ -1,0 +1,21 @@
+---
+/**
+ * Homepage in every other complete language, e.g. "/de/". Turkish gets its page
+ * at "/tr/" automatically once all its texts exist (see src/data/index.ts).
+ */
+import type { GetStaticPaths } from 'astro';
+import Home from '../../components/Home.astro';
+import { siteLocales } from '../../data';
+import { DEFAULT_LOCALE, type Locale } from '../../lib/i18n';
+
+export const getStaticPaths = (() =>
+	siteLocales
+		.filter((locale) => locale !== DEFAULT_LOCALE)
+		.map((locale) => ({ params: { lang: locale }, props: { locale } }))) satisfies GetStaticPaths;
+
+interface Props {
+	locale: Locale;
+}
+---
+
+<Home locale={Astro.props.locale} />

@@ -1,84 +1,90 @@
 ---
 /**
- * Page shell shared by every route.
+ * Page shell: <head>, theme setup, header and the scripts every page needs.
  *
- * Responsibilities:
- * - <head>: meta tags, fonts (self-hosted Fontsource packages) and global CSS.
  * - Theme: an inline, render-blocking script sets `data-theme` on <html>
  *   BEFORE first paint, from localStorage ("light" | "dark") or the OS
  *   preference. That avoids a flash of the wrong theme. It must stay
  *   `is:inline` (Astro would otherwise bundle and defer it).
- *   The same script adds the `js` class that enables scroll-reveal hiding,
- *   so with JS disabled all content stays visible.
- * - Chrome: the site header and footer wrap the page content (default slot).
+ * - Link previews and search: canonical, og:url and language alternates need
+ *   absolute URLs, so they are only added once `site` is set in
+ *   astro.config.mjs.
  *
  * Props:
- * - title: page-specific title; the owner's name is appended. Omit on the homepage.
- * - description: meta description; defaults to the profile tagline.
+ * - locale: language of the page; sets <html lang> and all shell texts.
  */
-import '@fontsource-variable/fraunces/full.css';
-import '@fontsource-variable/fraunces/full-italic.css';
-import '@fontsource-variable/inter-tight';
+import '@fontsource-variable/hanken-grotesk';
 import '../styles/global.css';
 import SiteHeader from '../components/SiteHeader.astro';
-import SiteFooter from '../components/SiteFooter.astro';
+import { siteLocales } from '../data';
 import { profile } from '../data/profile';
+import { ui } from '../data/ui';
+import { DEFAULT_LOCALE, localePath, t, type Locale } from '../lib/i18n';
 
 interface Props {
-	title?: string;
-	description?: string;
+	locale: Locale;
 }
 
-const { title, description = profile.tagline } = Astro.props;
-const fullTitle = title ? `${title} | ${profile.name}` : `${profile.name}: ${profile.role}`;
+const { locale } = Astro.props;
+const title = `${profile.firstName} ${profile.lastName}, ${t(profile.title, locale)}`;
+const description = t(profile.subline, locale);
+const absolute = (l: Locale) => (Astro.site ? new URL(localePath(l), Astro.site).href : undefined);
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang={locale}>
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 		<link rel="icon" href="/favicon.ico" />
 		<meta name="generator" content={Astro.generator} />
-		<title>{fullTitle}</title>
+		<title>{title}</title>
 		<meta name="description" content={description} />
-		<meta property="og:title" content={fullTitle} />
+		<meta property="og:type" content="profile" />
+		<meta property="og:title" content={title} />
 		<meta property="og:description" content={description} />
-		<meta name="theme-color" content="#f3f0e8" media="(prefers-color-scheme: light)" />
-		<meta name="theme-color" content="#0f0f0e" media="(prefers-color-scheme: dark)" />
+		<meta property="og:locale" content={{ en: 'en_US', de: 'de_DE', tr: 'tr_TR' }[locale]} />
+		{
+			Astro.site && (
+				<>
+					<link rel="canonical" href={absolute(locale)} />
+					<meta property="og:url" content={absolute(locale)} />
+					{siteLocales.map((l) => (
+						<link rel="alternate" hreflang={l} href={absolute(l)} />
+					))}
+					<link rel="alternate" hreflang="x-default" href={absolute(DEFAULT_LOCALE)} />
+				</>
+			)
+		}
+		<meta name="theme-color" content="#a9d8fa" media="(prefers-color-scheme: light)" />
+		<meta name="theme-color" content="#0c1a26" media="(prefers-color-scheme: dark)" />
 		<script is:inline>
 			(function () {
-				var root = document.documentElement;
 				var stored = null;
 				try {
 					stored = localStorage.getItem('theme');
 				} catch (e) {}
-				var theme =
+				document.documentElement.dataset.theme =
 					stored === 'light' || stored === 'dark'
 						? stored
 						: window.matchMedia('(prefers-color-scheme: dark)').matches
 							? 'dark'
 							: 'light';
-				root.dataset.theme = theme;
-				root.classList.add('js');
 			})();
 		</script>
 	</head>
-	<body class="grain min-h-dvh bg-paper text-ink">
+	<body>
 		<a
 			href="#main"
-			class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[70] focus:bg-accent focus:px-4 focus:py-2 focus:text-accent-ink"
-			>Skip to content</a
+			class="[--focus:var(--ink)] fixed top-3 left-3 z-[70] -translate-y-24 rounded-full bg-cobalt px-5 py-3 font-semibold text-on-cobalt focus:translate-y-0"
+			>{t(ui.skipToContent, locale)}</a
 		>
-		<SiteHeader />
-		<main id="main">
-			<slot />
-		</main>
-		<SiteFooter />
+		<SiteHeader locale={locale} />
+		<slot />
 		<script>
-			import { initReveal } from '../scripts/reveal';
-			initReveal();
+			import { initMotion } from '../scripts/reveal';
+			initMotion();
 		</script>
 	</body>
 </html>

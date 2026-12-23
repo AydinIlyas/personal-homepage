@@ -1,0 +1,45 @@
+---
+/** Projects section (#projects). The first entry of projects.ts leads with the large panel. */
+import { projects } from '../data/projects';
+import { sections } from '../data/ui';
+import { t, type Locale } from '../lib/i18n';
+import ProjectCard from './ProjectCard.astro';
+
+interface Props {
+	locale: Locale;
+}
+
+const { locale } = Astro.props;
+---
+
+<section id="projects" aria-labelledby="projects-title">
+	<h2 id="projects-title" class="heading title">{t(sections.projects, locale)}</h2>
+	<div class="grid-projects">
+		{projects.map((project, i) => <ProjectCard project={project} locale={locale} lead={i === 0} />)}
+	</div>
+</section>
+
+<style>
+	.title {
+		padding: clamp(3.5rem, 7vw, 6.5rem) clamp(0.25rem, 3vw, 2.75rem) clamp(1.5rem, 2.5vw, 2.25rem);
+	}
+	.grid-projects {
+		display: grid;
+		gap: var(--gap);
+	}
+	/* 8 + 4 columns; from the third project on, panels share rows evenly. */
+	@media (min-width: 1000px) {
+		.grid-projects {
+			grid-template-columns: repeat(12, minmax(0, 1fr));
+		}
+		.grid-projects > :global(*) {
+			grid-column: span 6;
+		}
+		.grid-projects > :global(:nth-child(1)) {
+			grid-column: span 8;
+		}
+		.grid-projects > :global(:nth-child(2)) {
+			grid-column: span 4;
+		}
+	}
+</style>

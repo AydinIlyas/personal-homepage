@@ -1,0 +1,17 @@
+---
+/** Profile section (#profile). On desktop it stays in view beside the longer Experience panel. */
+import { profile } from '../data/profile';
+import { sections } from '../data/ui';
+import { t, type Locale } from '../lib/i18n';
+
+interface Props {
+	locale: Locale;
+}
+
+const { locale } = Astro.props;
+---
+
+<section id="profile" class="panel bg-panel" aria-labelledby="profile-title" data-settle>
+	<h2 id="profile-title" class="heading">{t(sections.profile, locale)}</h2>
+	<p class="mt-6 text-[clamp(1.1875rem,1.6vw,1.4375rem)] leading-[1.45] font-[480]">{t(profile.text, locale)}</p>
+</section>

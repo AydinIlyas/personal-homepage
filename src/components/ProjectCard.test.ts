@@ -1,16 +1,14 @@
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { beforeAll, describe, expect, it } from 'vitest';
+import type { Project } from '../data/projects';
 import ProjectCard from './ProjectCard.astro';
 
-const baseProps = {
-	slug: 'kontur-museum',
-	index: 0,
-	title: 'Kontur Museum',
-	client: 'Kontur Museum of Applied Arts',
-	year: 2025,
-	summary: 'A modular identity.',
-	tags: ['Identity', 'Wayfinding'],
-	hue: 228,
+const minimal: Project = {
+	title: 'Demo',
+	period: '2025',
+	context: { en: 'Team project', de: 'Teamprojekt' },
+	summary: { en: 'An English summary.', de: 'Eine deutsche Zusammenfassung.' },
+	tech: ['Java', 'Kafka'],
 };
 
 describe('ProjectCard', () => {
@@ -18,36 +16,33 @@ describe('ProjectCard', () => {
 	beforeAll(async () => {
 		container = await AstroContainer.create();
 	});
+	const render = (project: Project, locale: 'en' | 'de' = 'en') =>
+		container.renderToString(ProjectCard, { props: { project, locale } });
 
-	it('links to the case-study page for its slug', async () => {
-		const html = await container.renderToString(ProjectCard, { props: baseProps });
-		expect(html).toContain('href="/work/kontur-museum/"');
+	it('shows title, context, period, summary and technologies', async () => {
+		const html = await render(minimal);
+		for (const text of ['Demo', 'Team project', '2025', 'An English summary.', 'Java', 'Kafka']) {
+			expect(html).toContain(text);
+		}
 	});
 
-	it('shows the title, client, two-digit number and year', async () => {
-		const html = await container.renderToString(ProjectCard, { props: { ...baseProps, index: 2 } });
-		expect(html).toContain('Kontur Museum');
-		expect(html).toContain('Kontur Museum of Applied Arts');
-		expect(html).toMatch(/03\s*\/\s*2025/);
+	it('shows the texts of the page language', async () => {
+		const html = await render(minimal, 'de');
+		expect(html).toContain('Eine deutsche Zusammenfassung.');
+		expect(html).not.toContain('An English summary.');
 	});
 
-	it('passes the hue to the generated cover as a CSS variable', async () => {
-		const html = await container.renderToString(ProjectCard, { props: baseProps });
-		expect(html).toContain('--h: 228');
+	it('leaves out features, role, image and link when they are empty', async () => {
+		const html = await render({ ...minimal, features: [], myRole: [] });
+		expect(html).not.toContain('<h4');
+		expect(html).not.toContain('<img');
+		expect(html).not.toContain('<a ');
 	});
 
-	it('renders one item per tag, and no tag list when there are none', async () => {
-		const withTags = await container.renderToString(ProjectCard, { props: baseProps });
-		expect(withTags.match(/<li\b/g)).toHaveLength(2);
-
-		const noTags = await container.renderToString(ProjectCard, { props: { ...baseProps, tags: [] } });
-		expect(noTags).not.toContain('aria-label="Tags"');
-	});
-
-	it('uses the wide cover ratio only when wide is set', async () => {
-		const wide = await container.renderToString(ProjectCard, { props: { ...baseProps, wide: true } });
-		const narrow = await container.renderToString(ProjectCard, { props: baseProps });
-		expect(wide).toContain('aspect-[16/11]');
-		expect(narrow).toContain('aspect-[4/5]');
+	it('shows features, role and link when they are set', async () => {
+		const html = await render({ ...minimal, features: ['Posts'], myRole: ['Backend'], link: 'https://example.com/' });
+		expect(html).toContain('Features');
+		expect(html).toContain('My role');
+		expect(html).toContain('href="https://example.com/"');
 	});
 });

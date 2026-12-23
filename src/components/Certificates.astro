@@ -1,0 +1,57 @@
+---
+/** Certificates & Courses section (#certificates): awards first and larger, then courses by year. */
+import { certificates } from '../data/certificates';
+import { sections } from '../data/ui';
+import { sortCertificates } from '../lib/format';
+import { t, type Locale } from '../lib/i18n';
+
+interface Props {
+	locale: Locale;
+}
+
+const { locale } = Astro.props;
+---
+
+<section id="certificates" class="panel bg-panel" aria-labelledby="certificates-title" data-settle>
+	<h2 id="certificates-title" class="heading">{t(sections.certificates, locale)}</h2>
+	<ul class="mt-8">
+		{
+			sortCertificates(certificates).map((entry) => (
+				<li class={entry.type}>
+					<h3>{t(entry.title, locale)}</h3>
+					<p class="body tabular-nums">
+						{entry.issuer}, {entry.year}
+					</p>
+				</li>
+			))
+		}
+	</ul>
+</section>
+
+<style>
+	li {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		gap: 0.25rem 2rem;
+		padding-block: 1.125rem;
+		border-top: 1px solid var(--line);
+	}
+	li:last-child {
+		padding-bottom: 0;
+	}
+	h3 {
+		font-size: clamp(1.0625rem, 1.3vw, 1.1875rem);
+		font-weight: 600;
+		line-height: 1.4;
+	}
+	.award {
+		padding-block: 1.5rem;
+	}
+	.award h3 {
+		font-size: clamp(1.375rem, 2vw, 1.75rem);
+		font-weight: 700;
+		letter-spacing: -0.02em;
+		line-height: 1.2;
+	}
+</style>

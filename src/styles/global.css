@@ -2,152 +2,216 @@
  * Global styles and design tokens for the site.
  *
  * How theming works:
- * - Raw palette values are plain CSS variables on :root (light) and
- *   [data-theme="dark"] (dark). The inline script in Layout.astro sets
+ * - Raw palette values are plain CSS variables on :root (light, "day") and
+ *   [data-theme="dark"] ("night"). The inline script in Layout.astro sets
  *   data-theme on <html> before first paint.
  * - `@theme inline` maps those variables to Tailwind colour tokens, so a
- *   utility like `bg-paper` or `text-accent` follows the active theme with no
- *   `dark:` prefix needed.
- * - The `dark:` variant is still available for one-off tweaks and is keyed
- *   to the data attribute, not to the OS media query, so the toggle wins.
+ *   utility like `bg-panel` or `text-muted` follows the active theme.
+ * - The hero light (src/scripts/sky.ts) has its own copy of the sky colours,
+ *   because a shader cannot read CSS. Change both together.
  *
- * Fonts are imported in Layout.astro (Fontsource packages); here we only name them.
+ * The font is imported in Layout.astro (a Fontsource package).
  */
 @import 'tailwindcss';
 
-@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
-
 :root {
-	--paper: #f3f0e8;
-	--paper-2: #e9e5da;
-	--ink: #121211;
-	--muted: #66625a;
-	--line: rgb(18 18 17 / 0.14);
-	--accent: #2340ff;
-	--accent-ink: #ffffff;
+	--ground: #f5f8fa;
+	--ink: #0f1c26;
+	--muted: #465763;
+	--line: rgb(15 28 38 / 0.16);
+	--panel: #ffffff;
+	--button: #ffffff;
+	--deep: #0f1c26;
+	--on-deep: #f2f7f8;
+	--cobalt: #1f45b8;
+	--on-cobalt: #ffffff;
+	--pale: #c5e2f8;
+	--mint: #c9eedd;
+	--warm: #ffe2c4;
+	/* Day and night sky: the fallback behind the hero light, and the contact section. */
+	--sky-day:
+		radial-gradient(60% 75% at 82% 12%, #7cbcf2, transparent),
+		radial-gradient(55% 70% at 18% 0%, #a9d8fa, transparent),
+		radial-gradient(50% 60% at 60% 62%, #ffdcb8, transparent),
+		radial-gradient(55% 60% at 8% 62%, #bfeedb, transparent), #dcedf7;
+	--sky-night:
+		radial-gradient(60% 75% at 82% 12%, #1f5f93, transparent),
+		radial-gradient(55% 70% at 18% 0%, #143a5e, transparent),
+		radial-gradient(50% 60% at 60% 62%, #5f4632, transparent),
+		radial-gradient(55% 60% at 8% 62%, #134a44, transparent), #0c1a26;
+	--sky: var(--sky-day);
 	color-scheme: light;
 }
 
 [data-theme='dark'] {
-	--paper: #0f0f0e;
-	--paper-2: #1a1a18;
-	--ink: #ece9e1;
-	--muted: #8f8b82;
-	--line: rgb(236 233 225 / 0.14);
-	/* Brighter than the light-mode blue so it keeps contrast on near-black. */
-	--accent: #5b73ff;
-	--accent-ink: #0f0f0e;
+	--ground: #0a141a;
+	--ink: #eef5f8;
+	--muted: #a9bcc7;
+	--line: rgb(238 245 248 / 0.18);
+	--panel: #14232c;
+	--button: #2c4554;
+	--deep: #1b3442;
+	--on-deep: #eef5f8;
+	--cobalt: #2850c8;
+	--on-cobalt: #ffffff;
+	--pale: #1d4059;
+	--mint: #1b443c;
+	--warm: #4b3a28;
+	--sky: var(--sky-night);
 	color-scheme: dark;
 }
 
 @theme inline {
-	--color-paper: var(--paper);
-	--color-paper-2: var(--paper-2);
+	--color-ground: var(--ground);
 	--color-ink: var(--ink);
 	--color-muted: var(--muted);
 	--color-line: var(--line);
-	--color-accent: var(--accent);
-	--color-accent-ink: var(--accent-ink);
+	--color-panel: var(--panel);
+	--color-deep: var(--deep);
+	--color-on-deep: var(--on-deep);
+	--color-cobalt: var(--cobalt);
+	--color-on-cobalt: var(--on-cobalt);
+	--color-pale: var(--pale);
+	--color-mint: var(--mint);
+	--color-warm: var(--warm);
 
-	--font-display: 'Fraunces Variable', ui-serif, Georgia, serif;
-	--font-sans: 'Inter Tight Variable', ui-sans-serif, system-ui, sans-serif;
+	--font-sans: 'Hanken Grotesk Variable', ui-sans-serif, system-ui, sans-serif;
 
-	/* Fluid display sizes: scale with the viewport between a min and max. */
-	--text-mega: clamp(3.75rem, 14vw, 13.5rem);
-	--text-mega--line-height: 0.86;
-	--text-display: clamp(2.75rem, 7vw, 6.5rem);
-	--text-display--line-height: 0.95;
-	--text-title: clamp(1.75rem, 3.4vw, 3rem);
-	--text-title--line-height: 1.05;
-
-	--ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+	--ease-settle: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @layer base {
 	html {
-		background: var(--paper);
+		background: var(--ground);
 		color: var(--ink);
 		font-family: var(--font-sans);
 		-webkit-font-smoothing: antialiased;
-		text-rendering: optimizeLegibility;
 		scroll-behavior: smooth;
-		/* Smooth colour change when the theme toggles (not on first paint). */
+		scrollbar-color: var(--muted) var(--ground);
+		accent-color: var(--cobalt);
+	}
+
+	/* <html> paints the page background, so <body> must stay transparent: the
+	   light behind the contact section sits between the two. */
+	html,
+	.panel {
+		/* The theme switch fades like a sunset instead of flipping. */
 		transition:
-			background-color 0.4s ease,
-			color 0.4s ease;
+			background-color 0.9s ease,
+			color 0.5s ease;
+	}
+
+	/* Keeps link targets clear of the sticky header. Do not use scroll-padding on
+	   <html> for this: the page would then jump whenever a header control gets focus. */
+	section[id] {
+		scroll-margin-top: 6rem;
+	}
+
+	h1,
+	h2,
+	h3 {
+		text-wrap: balance;
+	}
+
+	p,
+	li {
+		text-wrap: pretty;
 	}
 
 	::selection {
-		background: var(--accent);
-		color: var(--accent-ink);
+		background: var(--cobalt);
+		color: var(--on-cobalt);
 	}
 
 	:focus-visible {
-		outline: 2px solid var(--accent);
+		outline: 3px solid var(--focus, currentColor);
 		outline-offset: 3px;
 	}
 }
 
 @layer components {
-	/*
-	 * Paper grain: a fixed SVG-noise overlay over the whole page. It is
-	 * pointer-events: none and very low opacity, so it adds texture without
-	 * affecting readability or clicks.
-	 */
-	.grain::after {
-		content: '';
-		position: fixed;
-		inset: -50%;
-		z-index: 60;
-		pointer-events: none;
-		opacity: 0.07;
-		background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-	}
-	[data-theme='dark'] .grain::after {
-		opacity: 0.05;
+	/* Page-wide column: 40px margins on desktop, 16px on phones. */
+	.wrap {
+		width: min(100% - 2 * clamp(1rem, 2.8vw, 2.5rem), 1520px);
+		margin-inline: auto;
 	}
 
-	/* Small uppercase label used for section numbers and metadata. */
-	.eyebrow {
-		font-family: var(--font-sans);
-		font-size: 0.75rem;
-		font-weight: 500;
-		letter-spacing: 0.14em;
-		text-transform: uppercase;
-		color: var(--muted);
+	/* The rounded box every section after the hero is built from. */
+	.panel {
+		border-radius: clamp(1.5rem, 2.6vw, 2.25rem);
+		padding: clamp(1.5rem, 3vw, 2.75rem);
 	}
 
-	/* Underline that draws in from the left on hover/focus. */
-	.link-draw {
-		background-image: linear-gradient(currentColor, currentColor);
-		background-size: 0% 1px;
-		background-position: 0 100%;
-		background-repeat: no-repeat;
-		transition: background-size 0.5s var(--ease-out-expo);
-	}
-	.link-draw:hover,
-	.link-draw:focus-visible {
-		background-size: 100% 1px;
+	.heading {
+		font-size: clamp(2rem, 1.4rem + 3vw, 4rem);
+		font-weight: 750;
+		letter-spacing: -0.035em;
+		line-height: 1;
 	}
 
-	/*
-	 * Scroll reveal. Elements with [data-reveal] start hidden and slightly
-	 * lowered; src/scripts/reveal.ts adds .is-visible when they enter the
-	 * viewport. Elements are only hidden once JS has marked <html> with
-	 * .js, so content is never lost when scripts are disabled.
-	 * --reveal-delay lets a parent stagger its children.
-	 */
-	.js [data-reveal] {
-		opacity: 0;
-		transform: translateY(28px);
+	.subheading {
+		font-size: clamp(1.375rem, 2vw, 1.75rem);
+		font-weight: 700;
+		letter-spacing: -0.02em;
+		line-height: 1.15;
+	}
+
+	.body {
+		font-size: clamp(1.0625rem, 1.3vw, 1.1875rem);
+		line-height: 1.5;
+	}
+
+	/* Secondary text on any panel colour: tinted from the panel's own text colour. */
+	.soft {
+		color: color-mix(in oklab, currentColor 80%, transparent);
+	}
+
+	.button {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		min-height: 3.5rem;
+		padding: 0.75rem 1.75rem;
+		border-radius: 99px;
+		font-size: 1.125rem;
+		font-weight: 650;
+		background: var(--button);
+		color: var(--ink);
 		transition:
-			opacity 0.9s var(--ease-out-expo),
-			transform 1.1s var(--ease-out-expo);
-		transition-delay: var(--reveal-delay, 0ms);
+			transform 0.5s var(--ease-settle),
+			background-color 0.9s ease,
+			color 0.5s ease;
 	}
-	.js [data-reveal].is-visible {
-		opacity: 1;
-		transform: none;
+	.button-primary {
+		background: var(--ink);
+		color: var(--ground);
+		/* Its own pale text colour would make the focus ring vanish on the sky. */
+		--focus: var(--ink);
+	}
+	.button:hover {
+		transform: translateY(-3px);
+	}
+	.button:active {
+		transform: scale(0.97);
+	}
+
+	/* Text link whose underline thickens on hover. */
+	.link {
+		text-decoration: underline;
+		text-decoration-thickness: 0.06em;
+		text-underline-offset: 0.18em;
+		transition: text-decoration-thickness 0.3s;
+	}
+	.link:hover {
+		text-decoration-thickness: 0.13em;
+	}
+}
+
+/* On the narrowest phones, long German words need hyphens to fit. */
+@media (max-width: 359px) {
+	body {
+		hyphens: auto;
+		overflow-wrap: break-word;
 	}
 }
 
@@ -159,12 +223,8 @@
 	*::before,
 	*::after {
 		animation-duration: 0.01ms !important;
+		animation-delay: 0ms !important;
 		animation-iteration-count: 1 !important;
 		transition-duration: 0.01ms !important;
-		transition-delay: 0ms !important;
-	}
-	.js [data-reveal] {
-		opacity: 1;
-		transform: none;
 	}
 }

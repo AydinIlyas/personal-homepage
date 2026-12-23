@@ -1,37 +1,56 @@
 /**
- * Scroll-reveal behaviour.
+ * Scroll motion for the page, built with GSAP ScrollTrigger.
  *
- * Any element with a `data-reveal` attribute starts hidden (see the
- * `.js [data-reveal]` rule in global.css) and gets the `is-visible` class
- * the first time it scrolls into view. Each element is revealed once and
- * then unobserved, so scrolling back up does not replay the animation.
+ * - `[data-settle]`: the element starts slightly lower and smaller and settles
+ *   into place once, when it scrolls into view. It is not tied to the scroll
+ *   position, so a panel never rests half-way when the visitor stops. It never
+ *   fades, so its text is readable at every moment, also if this script fails.
+ * - `[data-drift]`: the element moves at a slightly different speed than the
+ *   page while the hero scrolls away. The value is the distance in pixels
+ *   (negative moves up).
+ * - `[data-header]`: gets the `is-stuck` class once the page has scrolled.
  *
- * Stagger: put `style="--reveal-delay: 120ms"` on an element to delay it.
+ * With reduced motion, only the header class is applied.
  *
- * Called once per page from Layout.astro. If IntersectionObserver is
- * missing (very old browsers), everything is shown at once, so content
- * is never stuck hidden.
- *
- * @param root - Where to look for `[data-reveal]` elements. Defaults to the whole document.
+ * Called once per page from Layout.astro.
  */
-export function initReveal(root: ParentNode = document): void {
-	const targets = root.querySelectorAll<HTMLElement>('[data-reveal]');
-	if (!('IntersectionObserver' in window)) {
-		targets.forEach((el) => el.classList.add('is-visible'));
-		return;
+import { gsap } from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+
+/** How far below its final place a panel starts, in pixels. */
+const SETTLE_DISTANCE = 80;
+
+export function initMotion(): void {
+	gsap.registerPlugin(ScrollTrigger);
+
+	const header = document.querySelector('[data-header]');
+	if (header) {
+		// `end` lies far below the page on purpose: with 'max' the class would be removed at the very bottom.
+		ScrollTrigger.create({ start: 24, end: 9999999, toggleClass: { targets: header, className: 'is-stuck' } });
 	}
 
-	const observer = new IntersectionObserver(
-		(entries) => {
-			for (const entry of entries) {
-				if (!entry.isIntersecting) continue;
-				entry.target.classList.add('is-visible');
-				observer.unobserve(entry.target);
-			}
-		},
-		// Fire a little before the element is fully on screen, but not at the very bottom edge.
-		{ rootMargin: '0px 0px -8% 0px', threshold: 0.12 },
-	);
+	// matchMedia undoes the animations by itself if the setting changes.
+	gsap.matchMedia().add('(prefers-reduced-motion: no-preference)', () => {
+		gsap.utils.toArray<HTMLElement>('[data-drift]').forEach((element) => {
+			gsap.to(element, {
+				y: Number(element.dataset.drift),
+				ease: 'none',
+				scrollTrigger: { trigger: '[data-hero]', start: 'top top', end: 'bottom top', scrub: 0.4 },
+			});
+		});
 
-	targets.forEach((el) => observer.observe(el));
+		gsap.utils.toArray<HTMLElement>('[data-settle]').forEach((element) => {
+			gsap.from(element, {
+				y: SETTLE_DISTANCE,
+				// A link to a panel that has not settled yet would stop too high by exactly
+				// this distance, so its scroll margin is larger until it has settled.
+				scrollMarginTop: parseFloat(getComputedStyle(element).scrollMarginTop) + SETTLE_DISTANCE,
+				scale: 0.955,
+				transformOrigin: '50% 0%',
+				duration: 1.1,
+				ease: 'power3.out',
+				scrollTrigger: { trigger: element, start: 'top 96%', once: true },
+			});
+		});
+	});
 }

@@ -1,0 +1,58 @@
+---
+/** Skills section (#skills): one row per group. No percentages or bars, by the owner's wish. */
+import { skillGroups } from '../data/skills';
+import { sections } from '../data/ui';
+import { t, type Locale } from '../lib/i18n';
+
+interface Props {
+	locale: Locale;
+}
+
+const { locale } = Astro.props;
+---
+
+<section id="skills" class="panel bg-panel" aria-labelledby="skills-title" data-settle>
+	<h2 id="skills-title" class="heading">{t(sections.skills, locale)}</h2>
+	<div class="groups">
+		{
+			skillGroups.map((group) => (
+				<div class="group">
+					<h3 class="subheading">{t(group.name, locale)}</h3>
+					<ul>
+						{group.skills.map((skill) => (
+							<li>{t(skill, locale)}</li>
+						))}
+					</ul>
+				</div>
+			))
+		}
+	</div>
+</section>
+
+<style>
+	.groups {
+		margin-top: clamp(1.75rem, 3.5vw, 3rem);
+	}
+	.group {
+		display: grid;
+		gap: 0.75rem 2rem;
+		padding-block: clamp(1.25rem, 2vw, 1.625rem);
+		border-top: 1px solid var(--line);
+	}
+	.group:last-child {
+		padding-bottom: 0;
+	}
+	ul {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.375rem clamp(1.25rem, 2.2vw, 2rem);
+		font-size: clamp(1.125rem, 1.5vw, 1.3125rem);
+		line-height: 1.4;
+	}
+	@media (min-width: 800px) {
+		.group {
+			grid-template-columns: 4fr 8fr;
+			align-items: baseline;
+		}
+	}
+</style>

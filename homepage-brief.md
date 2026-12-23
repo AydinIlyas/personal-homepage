@@ -51,8 +51,8 @@ Hero:
 Fields: type, value, public (yes/no). Show only entries with public = yes.
  
 - Email | ilyas.aydin.ce@gmail.com | yes
-- GitHub | https://github.com/[username] (placeholder) | no, until the real link is here
-- LinkedIn | [URL] | no, until the real link is here
+- GitHub | https://github.com/AydinIlyas | yes
+- LinkedIn | www.linkedin.com/in/ilyas-aydin-8051b623b | yes
  
 ### Text: Profile
 EN: Full-stack developer (Java/Spring Boot & React) with a strong focus on cloud-native applications, data integration and microservice architectures. Over three years of experience developing backend systems for FinTech projects. Passionate about clean code, automation and scalable cloud solutions. Particularly interested in advancing data-driven systems and modern connected-vehicle technologies.
@@ -111,7 +111,7 @@ Fields: title, period, context, summary, features (list, optional), my role (lis
 - summary EN: A sample microservices project built with Spring Boot for tracking vehicle errors. Each service is responsible for a specific function and communicates with the others through RESTful APIs.
 - summary DE: Ein Microservices-Beispielprojekt mit Spring Boot zur Erfassung von Fahrzeugfehlern. Jeder Service übernimmt eine bestimmte Funktion und kommuniziert über RESTful APIs mit den anderen.
 - my role: EN Solo project, designed and developed on my own | DE Einzelprojekt, eigenständig konzipiert und entwickelt
-- tech: Spring Boot, Hibernate, REST APIs, [3 more skills listed on LinkedIn]
+- tech: Spring Boot, Hibernate, REST APIs, Java, Microservices, SQL Server
 - image: (later)
 - link: (none for now)
  

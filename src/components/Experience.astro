@@ -1,76 +1,71 @@
 ---
 /**
- * Experience section (#experience): a ruled timeline of roles, newest
- * first, followed by a toolkit of grouped skills.
- *
- * Each row: year range | role & organisation | location, plus a one-line
- * summary. Rows draw an accent bar on hover. Ordering and date labels come
- * from sortExperience / formatDateRange in src/lib/format.ts. A
- * reversed year range in profile.ts throws at build time, by design.
+ * Experience section (#experience): one block per job, newest first, on the
+ * dark panel. The first highlight of a job is the largest text of the panel,
+ * because it says most clearly what was built. A malformed or reversed date in jobs.ts fails the
+ * build on purpose (see formatMonthRange).
  */
-import { profile } from '../data/profile';
-import { formatDateRange, sortExperience } from '../lib/format';
+import { jobs } from '../data/jobs';
+import { sections } from '../data/ui';
+import { formatMonthRange, sortNewestFirst } from '../lib/format';
+import { t, type Locale } from '../lib/i18n';
 
-const entries = sortExperience(profile.experience);
+interface Props {
+	locale: Locale;
+}
+
+const { locale } = Astro.props;
 ---
 
-<section id="experience" class="scroll-mt-20 border-t border-line" aria-labelledby="experience-title">
-	<div class="mx-auto max-w-[1400px] px-5 py-24 md:px-10 md:py-36">
-		<div class="mb-16 md:mb-20" data-reveal>
-			<h1 class="font-display text-mega font-light tracking-[-0.045em]">Experience</h1>
-			<!-- <p class="eyebrow mb-6">(03) Sik</p> -->
-			<h2 id="experience-title" class="font-display text-display font-light tracking-[-0.03em]">
-				A short <em>history</em>
-			</h2>
-		</div>
-
-		<ol class="border-b border-line">
-			{
-				entries.map((entry, i) => (
-					<li
-						class="row group relative grid gap-2 border-t border-line py-8 md:grid-cols-12 md:gap-10 md:py-10"
-						data-reveal
-						style={`--reveal-delay: ${i * 80}ms`}
-					>
-						<span class="bar absolute top-[-1px] left-0 h-px w-full origin-left bg-accent" aria-hidden="true" />
-						<p class="eyebrow tabular-nums md:col-span-3 md:pt-2">{formatDateRange(entry.start, entry.end)}</p>
-						<div class="md:col-span-6">
-							<h3 class="font-display text-3xl font-light tracking-tight transition-transform duration-700 ease-out-expo group-hover:translate-x-2 md:text-4xl">
-								{entry.role}
-							</h3>
-							<p class="mt-1 text-muted">{entry.org}</p>
-							<p class="mt-4 max-w-lg leading-snug">{entry.summary}</p>
-						</div>
-						<p class="text-sm text-muted md:col-span-3 md:pt-2 md:text-right">{entry.location}</p>
-					</li>
-				))
-			}
-		</ol>
-
-		<div class="mt-24 grid gap-12 md:grid-cols-3" data-reveal>
-			{
-				profile.toolkit.map((group) => (
-					<div>
-						<h3 class="eyebrow mb-5 !text-ink">{group.heading}</h3>
-						<ul class="space-y-2 font-display text-2xl font-light">
-							{group.items.map((item) => (
-								<li>{item}</li>
-							))}
-						</ul>
-					</div>
-				))
-			}
-		</div>
-	</div>
+<section id="experience" class="panel bg-deep text-on-deep" aria-labelledby="experience-title" data-settle>
+	<h2 id="experience-title" class="heading">{t(sections.experience, locale)}</h2>
+	{
+		sortNewestFirst(jobs).map((job) => (
+			<article class="job">
+				<h3 class="subheading">{t(job.role, locale)}</h3>
+				<p class="body mt-3">
+					{job.company}, {t(job.country, locale)}
+				</p>
+				<p class="body tabular-nums">{formatMonthRange(job.start, job.end, locale)}</p>
+				{job.note && <p class="body soft mt-3 max-w-[60ch]">{t(job.note, locale)}</p>}
+				<ul>
+					{job.highlights.map((highlight) => (
+						<li>{t(highlight, locale)}</li>
+					))}
+				</ul>
+			</article>
+		))
+	}
 </section>
 
 <style>
-	/* Accent rule that sweeps across the top border of a hovered row. */
-	.bar {
-		transform: scaleX(0);
-		transition: transform 0.9s var(--ease-out-expo);
+	.job {
+		margin-top: clamp(1.75rem, 3vw, 2.5rem);
 	}
-	.row:hover .bar {
-		transform: scaleX(1);
+	ul {
+		margin-top: 1.75rem;
+	}
+	li {
+		padding-block: 1.125rem;
+		border-top: 1px solid color-mix(in oklab, currentColor 24%, transparent);
+		font-size: clamp(1.0625rem, 1.3vw, 1.1875rem);
+		line-height: 1.45;
+	}
+	li:first-child {
+		padding-block: 1.625rem 1.875rem;
+		font-size: clamp(1.5rem, 2.6vw, 2.375rem);
+		font-weight: 700;
+		letter-spacing: -0.025em;
+		line-height: 1.18;
+	}
+	li:last-child {
+		padding-bottom: 0;
+	}
+	/* "Devisenhandelsanwendungen" has to fit on one line. Automatic hyphens only
+	   start below 360px (global.css), so narrow phones get a smaller size. */
+	@media (max-width: 389px) {
+		li:first-child {
+			font-size: 1.35rem;
+		}
 	}
 </style>

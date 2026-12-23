@@ -1,102 +1,143 @@
 ---
 /**
- * One case-study card in the Selected Work grid. The whole card links to
- * /work/<slug>/.
- *
- * Cover: no real images yet, so the cover is generated from `hue`. It
- * layers radial and linear gradients with a large outlined number and a
- * circle. Each project gets a distinct but consistent look. Swap in an
- * <Image> once real covers exist; keep the aspect ratio for a stable grid.
- *
- * Hover/focus: the cover zooms slightly, the circle drifts, the title
- * underline draws in and the arrow nudges diagonally.
+ * One project panel. Optional fields that are empty (features, role, image,
+ * link) are left out, and the panel looks complete without them.
  *
  * Props:
- * - slug: collection entry id, used for the URL.
- * - index: zero-based position, shown as "01", "02"…
- * - wide: true for the taller, wider "featured" layout (affects only the aspect ratio).
- * - title, client, year, summary, tags, hue: from the entry's frontmatter.
+ * - project: the entry from src/data/projects.ts.
+ * - lead: true for the large cobalt panel of the first project.
+ * - locale: page language.
  */
-import { indexLabel } from '../lib/format';
+import { Image } from 'astro:assets';
+import type { Project } from '../data/projects';
+import { ui } from '../data/ui';
+import { t, type Locale } from '../lib/i18n';
 
 interface Props {
-	slug: string;
-	index: number;
-	title: string;
-	client: string;
-	year: number;
-	summary: string;
-	tags: string[];
-	hue: number;
-	wide?: boolean;
+	project: Project;
+	locale: Locale;
+	lead?: boolean;
 }
 
-const { slug, index, title, client, year, summary, tags, hue, wide = false } = Astro.props;
-const number = indexLabel(index);
+const { project, locale, lead = false } = Astro.props;
+const { title, period, context, summary, features = [], myRole = [], tech, image, link } = project;
 ---
 
-<a href={`/work/${slug}/`} class="card group block" style={`--h: ${hue}`} data-project-card>
-	<div class:list={['cover relative overflow-hidden rounded-sm', wide ? 'aspect-[16/11]' : 'aspect-[4/5]']}>
-		<div class="cover-art absolute inset-0" aria-hidden="true">
-			<span class="orb absolute rounded-full"></span>
-			<span class="num absolute bottom-[-0.12em] left-4 font-display leading-none font-light">{number}</span>
-		</div>
-		<span
-			class="absolute top-4 right-4 grid size-11 place-items-center rounded-full bg-paper text-ink transition-transform duration-500 ease-out-expo group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:rotate-[-45deg]"
-			aria-hidden="true">→</span
-		>
+<article class:list={['panel card', lead ? 'lead bg-cobalt text-on-cobalt' : 'bg-pale']} data-project-card data-settle>
+	<header>
+		<h3>{title}</h3>
+		<p class="body font-semibold">{t(context, locale)}, <span class="whitespace-nowrap tabular-nums">{period}</span></p>
+	</header>
+
+	{image && <Image src={image.src} alt={t(image.alt, locale)} widths={[480, 800, 1200]} sizes="(max-width: 999px) 92vw, 58vw" class="shot" />}
+
+	<p class="summary">{t(summary, locale)}</p>
+
+	<div class="details">
+		{
+			features.length > 0 && (
+				<div>
+					<h4>{t(ui.features, locale)}</h4>
+					<ul class="body">
+						{features.map((feature) => (
+							<li>{t(feature, locale)}</li>
+						))}
+					</ul>
+				</div>
+			)
+		}
+		{
+			myRole.length > 0 && (
+				<div>
+					<h4>{t(ui.myRole, locale)}</h4>
+					<ul class="body role">
+						{myRole.map((item) => (
+							<li>{t(item, locale)}</li>
+						))}
+					</ul>
+				</div>
+			)
+		}
 	</div>
 
-	<div class="mt-5 flex items-baseline justify-between gap-4">
-		<h3 class="font-display text-title font-light tracking-tight">
-			<span class="link-draw">{title}</span>
-		</h3>
-		<span class="eyebrow shrink-0">{number} / {year}</span>
-	</div>
-	<p class="mt-2 text-muted">{client}</p>
-	<p class="mt-3 max-w-md leading-snug">{summary}</p>
+	<ul class="tech" aria-label={t(ui.technologies, locale)}>
+		{tech.map((item) => <li>{item}</li>)}
+	</ul>
+
 	{
-		tags.length > 0 && (
-			<ul class="mt-4 flex flex-wrap gap-2" aria-label="Tags">
-				{tags.map((tag) => (
-					<li class="rounded-full border border-line px-3 py-1 text-xs">{tag}</li>
-				))}
-			</ul>
+		link && (
+			<a href={link} class="link body mt-6 self-start font-semibold" target="_blank" rel="noopener">
+				{t(ui.viewProject, locale)}
+				<span class="sr-only">
+					{title} {t(ui.opensInNewTab, locale)}
+				</span>
+			</a>
 		)
 	}
-</a>
+</article>
 
 <style>
-	.cover-art {
-		background:
-			radial-gradient(circle at 78% 22%, hsl(var(--h) 95% 72% / 0.9), transparent 45%),
-			linear-gradient(150deg, hsl(var(--h) 75% 52%), hsl(calc(var(--h) + 35) 80% 18%));
-		transition: transform 1.2s var(--ease-out-expo);
+	.card {
+		display: flex;
+		flex-direction: column;
 	}
-	.orb {
-		width: 46%;
-		aspect-ratio: 1;
-		top: 14%;
-		left: 18%;
-		border: 1.5px solid hsl(var(--h) 100% 92% / 0.7);
-		transition: transform 1.2s var(--ease-out-expo);
+	h3 {
+		font-size: clamp(2.75rem, 5vw, 4.5rem);
+		font-weight: 750;
+		letter-spacing: -0.04em;
+		line-height: 0.95;
+		margin-bottom: 0.875rem;
 	}
-	.num {
-		font-size: clamp(6rem, 18vw, 15rem);
-		color: transparent;
-		-webkit-text-stroke: 1.5px hsl(var(--h) 100% 94% / 0.85);
+	.lead h3 {
+		font-size: clamp(3.25rem, 6vw, 5.25rem);
 	}
-	.card:hover .cover-art,
-	.card:focus-visible .cover-art {
-		transform: scale(1.04);
+	.card :global(.shot) {
+		width: 100%;
+		height: auto;
+		margin-top: 1.75rem;
+		border-radius: 1.25rem;
 	}
-	.card:hover .orb,
-	.card:focus-visible .orb {
-		transform: translate(12%, -8%);
+	.summary {
+		margin-top: 1.75rem;
+		font-size: clamp(1.125rem, 1.5vw, 1.3125rem);
+		line-height: 1.45;
+		max-width: 38em;
 	}
-	/* The title underline from .link-draw, triggered by the whole card. */
-	.card:hover .link-draw,
-	.card:focus-visible .link-draw {
-		background-size: 100% 1px;
+	.lead .summary {
+		font-size: clamp(1.25rem, 2vw, 1.75rem);
+		font-weight: 550;
+		letter-spacing: -0.01em;
+		line-height: 1.3;
+		max-width: 27em;
+	}
+	.details {
+		display: grid;
+		gap: 1.75rem;
+		margin-block: 2rem;
+	}
+	h4 {
+		font-size: 1.1875rem;
+		font-weight: 750;
+		margin-bottom: 0.375rem;
+	}
+	.role li + li {
+		margin-top: 0.5rem;
+	}
+	.tech {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+		margin-top: auto;
+	}
+	.tech li {
+		padding: 0.375rem 0.9375rem;
+		border-radius: 99px;
+		background: color-mix(in oklab, currentColor 13%, transparent);
+		font-weight: 600;
+	}
+	@media (min-width: 700px) {
+		.lead .details {
+			grid-template-columns: minmax(8rem, 1fr) 3fr;
+		}
 	}
 </style>

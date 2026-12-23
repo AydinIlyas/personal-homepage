@@ -1,68 +1,124 @@
 ---
 /**
- * Site footer and contact section (#contact), shown on every page.
+ * Contact section (#contact) and page end. The hero light returns here as a
+ * still gradient, so the page closes the way it opened.
  *
- * A huge call-to-action line, the email as a big link that slides an accent
- * underline in on hover, social links, and a bottom bar with the copyright
- * and a back-to-top link. All values come from src/data/profile.ts.
+ * Only contacts with `public: true` are rendered. The email is the main action;
+ * profiles elsewhere follow below it.
  */
+import { contacts, type Contact } from '../data/contacts';
 import { profile } from '../data/profile';
+import { sections, ui } from '../data/ui';
+import { t, type Locale } from '../lib/i18n';
 
-const year = new Date().getFullYear();
+interface Props {
+	locale: Locale;
+}
+
+const { locale } = Astro.props;
+const visible = contacts.filter((contact) => contact.public);
+const emails = visible.filter((contact) => contact.type === 'email');
+const profiles = visible.filter((contact) => contact.type !== 'email');
+const names: Record<Contact['type'], string> = { email: 'Email', github: 'GitHub', linkedin: 'LinkedIn' };
 ---
 
-<footer id="contact" class="scroll-mt-20 border-t border-line" aria-labelledby="contact-title">
-	<div class="mx-auto max-w-[1400px] px-5 pt-24 pb-10 md:px-10 md:pt-36">
-		<p class="eyebrow mb-6" data-reveal>(04) Contact</p>
-		<h2 id="contact-title" class="font-display text-mega font-light tracking-[-0.045em]" data-reveal>
-			Let's make<br />something <em class="text-accent">good.</em>
-		</h2>
-
-		<div class="mt-16 grid gap-12 md:mt-24 md:grid-cols-12 md:items-end" data-reveal>
-			<div class="md:col-span-7">
-				<p class="mb-3 text-muted">Write to me</p>
-				<a
-					href={`mailto:${profile.email}`}
-					class="email inline-block font-display text-3xl font-light tracking-tight break-all md:text-6xl"
-				>
-					{profile.email}
-				</a>
-			</div>
-			<ul class="flex flex-wrap gap-x-8 gap-y-3 md:col-span-5 md:justify-end">
-				{
-					profile.socials.map((social) => (
+<footer>
+	<section id="contact" class="wrap" aria-labelledby="contact-title">
+		<h2 id="contact-title">{t(sections.contact, locale)}</h2>
+		{
+			emails.map((contact) => (
+				<p>
+					<a href={`mailto:${contact.value}`} class="link email">
+						{/* Allow a line break after the @ and dots on narrow screens. */}
+						{contact.value.split(/(?<=[@.])/).map((part) => (
+							<>
+								{part}
+								<wbr />
+							</>
+						))}
+					</a>
+				</p>
+			))
+		}
+		{
+			profiles.length > 0 && (
+				<ul>
+					{profiles.map((contact) => (
 						<li>
-							<a href={social.href} class="link-draw" rel="me noopener" target="_blank">
-								{social.label} <span aria-hidden="true">↗</span>
-								<span class="sr-only">(opens in a new tab)</span>
+							<a href={contact.value} class="button" rel="me noopener" target="_blank">
+								{names[contact.type]}
+								<span class="sr-only">{t(ui.opensInNewTab, locale)}</span>
 							</a>
 						</li>
-					))
-				}
-			</ul>
+					))}
+				</ul>
+			)
+		}
+		<div class="end">
+			<p>© {new Date().getFullYear()} {profile.firstName} {profile.lastName}</p>
+			<a href="#top" class="link">{t(ui.backToTop, locale)}</a>
 		</div>
-
-		<div class="eyebrow mt-24 flex flex-wrap justify-between gap-4 border-t border-line pt-6">
-			<span>© {year} {profile.name}</span>
-			<span>Placeholder content, all names fictional</span>
-			<a href="#main" class="link-draw">Back to top ↑</a>
-		</div>
-	</div>
+	</section>
 </footer>
 
 <style>
-	.email {
-		background-image: linear-gradient(var(--accent), var(--accent));
-		background-size: 0% 3px;
-		background-position: 0 100%;
-		background-repeat: no-repeat;
-		transition:
-			background-size 0.7s var(--ease-out-expo),
-			color 0.3s;
+	footer {
+		position: relative;
+		margin-top: clamp(-6rem, -5vw, -3rem);
+		padding-top: clamp(9rem, 16vw, 15rem);
 	}
-	.email:hover,
-	.email:focus-visible {
-		background-size: 100% 3px;
-		color: var(--accent);
+	/* Day and night sky are stacked, because a gradient cannot fade but opacity can. */
+	footer::before,
+	footer::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+		background: var(--sky-day);
+		mask-image: linear-gradient(transparent, #000 45%);
+		transition: opacity 0.9s ease;
+	}
+	footer::after {
+		background: var(--sky-night);
+		opacity: 0;
+	}
+	:global([data-theme='dark']) footer::before {
+		opacity: 0;
+	}
+	:global([data-theme='dark']) footer::after {
+		opacity: 1;
+	}
+	section {
+		padding-inline: clamp(0.25rem, 1.1vw, 1rem);
+	}
+	h2 {
+		font-size: min(14.3vw, 14.75rem);
+		font-weight: 750;
+		letter-spacing: -0.04em;
+		line-height: 0.9;
+		margin-left: -0.05em;
+	}
+	.email {
+		display: inline-block;
+		margin-top: clamp(1.75rem, 4vw, 3.5rem);
+		font-size: clamp(1.625rem, 4.2vw, 4rem);
+		font-weight: 650;
+		letter-spacing: -0.03em;
+		line-height: 1.15;
+	}
+	ul {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.75rem;
+		margin-top: 2rem;
+	}
+	.end {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		gap: 1rem;
+		margin-top: clamp(4rem, 9vw, 8rem);
+		padding-bottom: 2rem;
+		font-weight: 550;
 	}
 </style>

@@ -5,81 +5,55 @@
  * without rendering anything (see format.test.ts). None of them mutate
  * their input.
  */
+import { t, type Locale, type Localized } from './i18n';
 
-/** Label shown for a role that has not ended yet. */
-export const PRESENT_LABEL = 'Present';
+/** Shown instead of an end date for something that has not ended yet. */
+export const PRESENT_LABEL: Localized = { en: 'present', de: 'heute' };
 
 /**
- * Formats a year range for the experience timeline.
+ * Turns "MM/YYYY" into a number that sorts chronologically.
  *
- * @param start - First year (a whole number, e.g. 2019).
- * @param end - Last year, or `null`/`undefined` for an ongoing role.
- * @returns `"2019 – 2022"`, `"2022 – Present"` for ongoing roles, or a single
- *   year (`"2021"`) when start and end are equal. The separator is an en dash
- *   with thin spacing, as is usual in editorial typography.
- * @throws {RangeError} If a year is not an integer, or `end` is before `start`.
- *   We throw instead of silently swapping, because a reversed range in the
- *   data is almost certainly a typo that should be fixed at the source.
+ * @throws {RangeError} If the value is not a real month in "MM/YYYY" form.
  */
-export function formatDateRange(start: number, end?: number | null): string {
-	if (!Number.isInteger(start)) {
-		throw new RangeError(`start must be an integer year, got ${start}`);
-	}
-	if (end == null) return `${start} – ${PRESENT_LABEL}`;
-	if (!Number.isInteger(end)) {
-		throw new RangeError(`end must be an integer year, got ${end}`);
-	}
-	if (end < start) {
-		throw new RangeError(`end (${end}) is before start (${start})`);
-	}
-	return end === start ? String(start) : `${start} – ${end}`;
+export function monthIndex(value: string): number {
+	const match = /^(0[1-9]|1[0-2])\/(\d{4})$/.exec(value);
+	if (!match) throw new RangeError(`expected a date as "MM/YYYY", got "${value}"`);
+	return Number(match[2]) * 12 + Number(match[1]) - 1;
 }
 
-/** Minimal shape needed to order experience entries. */
+/**
+ * Formats a month range such as "08/2021 – 06/2025" or "08/2023 – present".
+ *
+ * @param start - First month as "MM/YYYY".
+ * @param end - Last month as "MM/YYYY"; leave out while ongoing.
+ * @param locale - Language of the "present" label.
+ * @throws {RangeError} If a date is malformed or `end` is before `start`. We
+ *   throw because a reversed range is almost certainly a typo in the data.
+ */
+export function formatMonthRange(start: string, end: string | undefined, locale: Locale): string {
+	const from = monthIndex(start);
+	if (end === undefined) return `${start} – ${t(PRESENT_LABEL, locale)}`;
+	if (monthIndex(end) < from) throw new RangeError(`end (${end}) is before start (${start})`);
+	return `${start} – ${end}`;
+}
+
+/** Minimal shape needed to order dated entries. */
 export interface Dated {
-	start: number;
-	end?: number | null;
+	start: string;
+	end?: string;
 }
 
 /**
- * Orders experience entries newest first, for the timeline.
- *
- * Rules: ongoing roles (`end` null/undefined) come first; then by `end`
- * descending; ties are broken by `start` descending. Entries that are fully
- * equal keep their original order (Array#sort is stable).
- *
- * @param entries - Entries in any order. Not mutated.
- * @returns A new, sorted array (empty in, empty out).
+ * Orders entries newest first: ongoing ones, then by `end`, then by `start`.
+ * Fully equal entries keep their original order.
  */
-export function sortExperience<T extends Dated>(entries: readonly T[]): T[] {
-	const endKey = (e: Dated) => e.end ?? Number.POSITIVE_INFINITY;
-	return [...entries].sort((a, b) => endKey(b) - endKey(a) || b.start - a.start);
+export function sortNewestFirst<T extends Dated>(entries: readonly T[]): T[] {
+	const endKey = (e: Dated) => (e.end === undefined ? Number.MAX_SAFE_INTEGER : monthIndex(e.end));
+	return [...entries].sort((a, b) => endKey(b) - endKey(a) || monthIndex(b.start) - monthIndex(a.start));
 }
 
-/** Minimal shape of a `work` collection entry needed for ordering. */
-export interface Orderable {
-	data: { order: number; year: number };
-}
-
-/**
- * Orders case studies for the Selected Work grid and the "next project" link.
- *
- * Sorted by the hand-picked `order` field ascending (1 shows first). When two
- * projects share an `order`, the newer `year` comes first. Projects that are
- * fully equal keep their original order.
- *
- * @param projects - Collection entries in any order. Not mutated.
- * @returns A new, sorted array.
- */
-export function sortProjects<T extends Orderable>(projects: readonly T[]): T[] {
-	return [...projects].sort((a, b) => a.data.order - b.data.order || b.data.year - a.data.year);
-}
-
-/**
- * Zero-pads an index for editorial numbering (`0` → `"01"`).
- *
- * @param index - Zero-based position. Numbers from 99 up are not padded further.
- */
-export function indexLabel(index: number): string {
-	return String(index + 1).padStart(2, '0');
+/** Orders certificates: awards before courses, then newest year first. */
+export function sortCertificates<T extends { type: 'award' | 'course'; year: number }>(entries: readonly T[]): T[] {
+	const rank = (e: T) => (e.type === 'award' ? 0 : 1);
+	return [...entries].sort((a, b) => rank(a) - rank(b) || b.year - a.year);
 }
