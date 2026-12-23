@@ -1,0 +1,29 @@
+---
+/** Education section (#education): degrees, newest first. */
+import { education } from '../data/education';
+import { sections } from '../data/ui';
+import { formatMonthRange, sortNewestFirst } from '../lib/format';
+import { t, type Locale } from '../lib/i18n';
+
+interface Props {
+	locale: Locale;
+}
+
+const { locale } = Astro.props;
+---
+
+<section id="education" class="panel bg-mint" aria-labelledby="education-title" data-settle>
+	<h2 id="education-title" class="heading">{t(sections.education, locale)}</h2>
+	{
+		sortNewestFirst(education).map((entry) => (
+			<article class="mt-8">
+				<h3 class="subheading">{t(entry.degree, locale)}</h3>
+				<p class="body mt-3">
+					{entry.school}, {t(entry.country, locale)}
+				</p>
+				<p class="body tabular-nums">{formatMonthRange(entry.start, entry.end, locale)}</p>
+				{entry.grade && <p class="body mt-3 font-semibold">{t(entry.grade, locale)}</p>}
+			</article>
+		))
+	}
+</section>

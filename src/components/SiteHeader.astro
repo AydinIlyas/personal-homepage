@@ -1,0 +1,205 @@
+---
+/**
+ * Sticky top bar: name (links to the top), section links, language switch and
+ * theme switch.
+ *
+ * It is transparent over the hero light and gets a solid background once the
+ * page has scrolled (`is-stuck`, set in src/scripts/reveal.ts).
+ *
+ * Below 1000px the section links move into a <details> menu. It opens without
+ * JavaScript; the script only closes it after a link is followed, on
+ * Escape and on a click outside.
+ */
+import { siteLocales } from '../data';
+import { profile } from '../data/profile';
+import { sections, ui, type SectionId } from '../data/ui';
+import { LOCALE_NAMES, localePath, t, type Locale } from '../lib/i18n';
+import ThemeToggle from './ThemeToggle.astro';
+
+interface Props {
+	locale: Locale;
+}
+
+const { locale } = Astro.props;
+const all = Object.keys(sections) as SectionId[];
+/** The desktop bar has room for the most important sections only. */
+const main: SectionId[] = ['profile', 'experience', 'projects', 'skills', 'contact'];
+---
+
+<header class="site-header" data-header>
+	<div class="bar">
+		<a href="#top" class="name">{profile.firstName} {profile.lastName}</a>
+
+		<nav class="desktop" aria-label={t(ui.sectionsNav, locale)}>
+			<ul>
+				{main.map((id) => <li><a href={`#${id}`}>{t(sections[id], locale)}</a></li>)}
+			</ul>
+		</nav>
+
+		<nav aria-label={t(ui.languageNav, locale)}>
+			<ul class="languages">
+				{
+					siteLocales.map((l) => (
+						<li>
+							<a href={localePath(l)} lang={l} hreflang={l} aria-label={LOCALE_NAMES[l]} aria-current={l === locale ? 'true' : undefined}>
+								<span class="long">{LOCALE_NAMES[l]}</span>
+								<span class="short">{l.toUpperCase()}</span>
+							</a>
+						</li>
+					))
+				}
+			</ul>
+		</nav>
+
+		<ThemeToggle label={t(ui.darkTheme, locale)} />
+
+		<details class="menu" data-menu>
+			<summary>{t(ui.menu, locale)}</summary>
+			<nav aria-label={t(ui.sectionsNav, locale)}>
+				<ul>
+					{all.map((id) => <li><a href={`#${id}`}>{t(sections[id], locale)}</a></li>)}
+				</ul>
+			</nav>
+		</details>
+	</div>
+</header>
+
+<script>
+	const menu = document.querySelector<HTMLDetailsElement>('[data-menu]');
+	menu?.addEventListener('click', (event) => {
+		if ((event.target as Element).closest('a')) menu.open = false;
+	});
+	document.addEventListener('click', (event) => {
+		if (menu && !menu.contains(event.target as Node)) menu.open = false;
+	});
+	document.addEventListener('keydown', (event) => {
+		if (event.key !== 'Escape' || !menu?.open) return;
+		menu.open = false;
+		menu.querySelector('summary')?.focus();
+	});
+</script>
+
+<style>
+	.site-header {
+		position: sticky;
+		top: 0;
+		z-index: 50;
+	}
+	/* The background is a separate layer, so it can fade in without affecting the links. */
+	.site-header::before {
+		content: '';
+		position: absolute;
+		inset: 0;
+		background: var(--ground);
+		opacity: 0;
+		transition:
+			opacity 0.3s,
+			background-color 0.9s;
+	}
+	.site-header.is-stuck::before {
+		opacity: 1;
+	}
+	.bar {
+		position: relative;
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		height: 4.5rem;
+		padding-inline: clamp(1.25rem, 3.9vw, 3.5rem);
+		max-width: 1632px;
+		margin-inline: auto;
+		font-weight: 600;
+	}
+	.name {
+		margin-right: auto;
+		font-size: 1.1875rem;
+		font-weight: 750;
+		letter-spacing: -0.02em;
+		white-space: nowrap;
+	}
+	ul {
+		display: flex;
+	}
+	.bar nav a {
+		display: block;
+		padding: 0.625rem 0.75rem;
+		text-underline-offset: 0.35em;
+		text-decoration-thickness: 2px;
+	}
+	.bar nav a:hover,
+	.languages a[aria-current] {
+		text-decoration-line: underline;
+	}
+	.languages a[aria-current] {
+		font-weight: 800;
+	}
+	.short,
+	.menu {
+		display: none;
+	}
+	.desktop {
+		margin-right: 1rem;
+	}
+
+	@media (max-width: 999px) {
+		.desktop {
+			display: none;
+		}
+		.menu {
+			display: block;
+		}
+		.menu summary {
+			list-style: none;
+			cursor: pointer;
+			padding: 0.625rem 1.125rem;
+			border-radius: 99px;
+			background: var(--ink);
+			color: var(--ground);
+			--focus: var(--ink);
+			transition:
+				background-color 0.9s ease,
+				color 0.5s ease;
+		}
+		.menu summary::-webkit-details-marker {
+			display: none;
+		}
+		.menu nav {
+			position: absolute;
+			top: calc(100% - 0.25rem);
+			right: clamp(1rem, 2.8vw, 2.5rem);
+			width: min(20rem, 100vw - 2rem);
+			padding: 1rem;
+			border-radius: 1.5rem;
+			background: var(--panel);
+			box-shadow: 0 24px 60px -20px rgb(10 20 26 / 0.45);
+		}
+		.menu ul {
+			flex-direction: column;
+		}
+		.menu nav a {
+			font-size: 1.25rem;
+		}
+	}
+	@media (max-width: 599px) {
+		.short {
+			display: inline;
+		}
+		.long {
+			display: none;
+		}
+		.bar {
+			gap: 0;
+		}
+		.bar .languages a {
+			padding-inline: 0.4375rem;
+		}
+	}
+	@media (max-width: 359px) {
+		.name {
+			font-size: 1rem;
+		}
+		.menu summary {
+			padding-inline: 0.875rem;
+		}
+	}
+</style>

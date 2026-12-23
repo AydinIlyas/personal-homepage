@@ -1,0 +1,79 @@
+---
+/**
+ * The complete homepage in one language. Both routes (src/pages/index.astro and
+ * src/pages/[lang]/index.astro) render this, so the languages cannot drift apart.
+ *
+ * Section order is set by the owner. On desktop, Profile and Experience, and
+ * Education and Certificates, share a row.
+ */
+import Layout from '../layouts/Layout.astro';
+import type { Locale } from '../lib/i18n';
+import Certificates from './Certificates.astro';
+import Education from './Education.astro';
+import Experience from './Experience.astro';
+import Hero from './Hero.astro';
+import Languages from './Languages.astro';
+import Profile from './Profile.astro';
+import Projects from './Projects.astro';
+import SiteFooter from './SiteFooter.astro';
+import Skills from './Skills.astro';
+
+interface Props {
+	locale: Locale;
+}
+
+const { locale } = Astro.props;
+---
+
+<Layout locale={locale}>
+	<main id="main">
+		<Hero locale={locale} />
+		<div class="wrap stack">
+			<div class="row work">
+				<Profile locale={locale} />
+				<Experience locale={locale} />
+			</div>
+			<Projects locale={locale} />
+			<Skills locale={locale} />
+			<div class="row study">
+				<Education locale={locale} />
+				<Certificates locale={locale} />
+			</div>
+			<Languages locale={locale} />
+		</div>
+	</main>
+	<SiteFooter locale={locale} />
+</Layout>
+
+<style>
+	.stack {
+		--gap: clamp(0.75rem, 1.25vw, 1.125rem);
+		position: relative;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--gap);
+		padding-top: clamp(1rem, 3vw, 2.5rem);
+	}
+	.row {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--gap);
+	}
+	@media (min-width: 1000px) {
+		.work {
+			grid-template-columns: 5fr 7fr;
+			align-items: start;
+		}
+		.study {
+			grid-template-columns: 5fr 7fr;
+		}
+	}
+	/* The short Profile panel stays in view while Experience scrolls past. Only on
+	   screens tall enough to show all of it. */
+	@media (min-width: 1000px) and (min-height: 700px) {
+		.work > :global(#profile) {
+			position: sticky;
+			top: 5.5rem;
+		}
+	}
+</style>

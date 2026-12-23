@@ -1,0 +1,52 @@
+---
+/** Languages section (#languages): spoken languages with their level. */
+import { spokenLanguages } from '../data/languages';
+import { sections } from '../data/ui';
+import { t, type Locale } from '../lib/i18n';
+
+interface Props {
+	locale: Locale;
+}
+
+const { locale } = Astro.props;
+---
+
+<section id="languages" class="panel bg-warm" aria-labelledby="languages-title" data-settle>
+	<h2 id="languages-title" class="heading">{t(sections.languages, locale)}</h2>
+	<ul>
+		{
+			spokenLanguages.map((language) => (
+				<li>
+					<span class="subheading">{t(language.name, locale)}</span>
+					<span class="body">{t(language.level, locale)}</span>
+				</li>
+			))
+		}
+	</ul>
+</section>
+
+<style>
+	ul {
+		display: grid;
+		gap: 1.25rem clamp(2rem, 6vw, 6rem);
+	}
+	li {
+		display: flex;
+		flex-direction: column;
+		gap: 0.125rem;
+	}
+	section {
+		display: grid;
+		gap: 2rem;
+	}
+	@media (min-width: 800px) {
+		section {
+			grid-template-columns: 4fr 8fr;
+			align-items: center;
+		}
+		ul {
+			grid-template-columns: repeat(3, auto);
+			justify-content: start;
+		}
+	}
+</style>

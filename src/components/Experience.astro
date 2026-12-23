@@ -1,0 +1,71 @@
+---
+/**
+ * Experience section (#experience): one block per job, newest first, on the
+ * dark panel. The first highlight of a job is the largest text of the panel,
+ * because it says most clearly what was built. A malformed or reversed date in jobs.ts fails the
+ * build on purpose (see formatMonthRange).
+ */
+import { jobs } from '../data/jobs';
+import { sections } from '../data/ui';
+import { formatMonthRange, sortNewestFirst } from '../lib/format';
+import { t, type Locale } from '../lib/i18n';
+
+interface Props {
+	locale: Locale;
+}
+
+const { locale } = Astro.props;
+---
+
+<section id="experience" class="panel bg-deep text-on-deep" aria-labelledby="experience-title" data-settle>
+	<h2 id="experience-title" class="heading">{t(sections.experience, locale)}</h2>
+	{
+		sortNewestFirst(jobs).map((job) => (
+			<article class="job">
+				<h3 class="subheading">{t(job.role, locale)}</h3>
+				<p class="body mt-3">
+					{job.company}, {t(job.country, locale)}
+				</p>
+				<p class="body tabular-nums">{formatMonthRange(job.start, job.end, locale)}</p>
+				{job.note && <p class="body soft mt-3 max-w-[60ch]">{t(job.note, locale)}</p>}
+				<ul>
+					{job.highlights.map((highlight) => (
+						<li>{t(highlight, locale)}</li>
+					))}
+				</ul>
+			</article>
+		))
+	}
+</section>
+
+<style>
+	.job {
+		margin-top: clamp(1.75rem, 3vw, 2.5rem);
+	}
+	ul {
+		margin-top: 1.75rem;
+	}
+	li {
+		padding-block: 1.125rem;
+		border-top: 1px solid color-mix(in oklab, currentColor 24%, transparent);
+		font-size: clamp(1.0625rem, 1.3vw, 1.1875rem);
+		line-height: 1.45;
+	}
+	li:first-child {
+		padding-block: 1.625rem 1.875rem;
+		font-size: clamp(1.5rem, 2.6vw, 2.375rem);
+		font-weight: 700;
+		letter-spacing: -0.025em;
+		line-height: 1.18;
+	}
+	li:last-child {
+		padding-bottom: 0;
+	}
+	/* "Devisenhandelsanwendungen" has to fit on one line. Automatic hyphens only
+	   start below 360px (global.css), so narrow phones get a smaller size. */
+	@media (max-width: 389px) {
+		li:first-child {
+			font-size: 1.35rem;
+		}
+	}
+</style>
