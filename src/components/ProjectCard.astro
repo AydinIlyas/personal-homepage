@@ -1,0 +1,102 @@
+---
+/**
+ * One case-study card in the Selected Work grid. The whole card links to
+ * /work/<slug>/.
+ *
+ * Cover: no real images yet, so the cover is generated from `hue`. It
+ * layers radial and linear gradients with a large outlined number and a
+ * circle. Each project gets a distinct but consistent look. Swap in an
+ * <Image> once real covers exist; keep the aspect ratio for a stable grid.
+ *
+ * Hover/focus: the cover zooms slightly, the circle drifts, the title
+ * underline draws in and the arrow nudges diagonally.
+ *
+ * Props:
+ * - slug: collection entry id, used for the URL.
+ * - index: zero-based position, shown as "01", "02"…
+ * - wide: true for the taller, wider "featured" layout (affects only the aspect ratio).
+ * - title, client, year, summary, tags, hue: from the entry's frontmatter.
+ */
+import { indexLabel } from '../lib/format';
+
+interface Props {
+	slug: string;
+	index: number;
+	title: string;
+	client: string;
+	year: number;
+	summary: string;
+	tags: string[];
+	hue: number;
+	wide?: boolean;
+}
+
+const { slug, index, title, client, year, summary, tags, hue, wide = false } = Astro.props;
+const number = indexLabel(index);
+---
+
+<a href={`/work/${slug}/`} class="card group block" style={`--h: ${hue}`} data-project-card>
+	<div class:list={['cover relative overflow-hidden rounded-sm', wide ? 'aspect-[16/11]' : 'aspect-[4/5]']}>
+		<div class="cover-art absolute inset-0" aria-hidden="true">
+			<span class="orb absolute rounded-full"></span>
+			<span class="num absolute bottom-[-0.12em] left-4 font-display leading-none font-light">{number}</span>
+		</div>
+		<span
+			class="absolute top-4 right-4 grid size-11 place-items-center rounded-full bg-paper text-ink transition-transform duration-500 ease-out-expo group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:rotate-[-45deg]"
+			aria-hidden="true">→</span
+		>
+	</div>
+
+	<div class="mt-5 flex items-baseline justify-between gap-4">
+		<h3 class="font-display text-title font-light tracking-tight">
+			<span class="link-draw">{title}</span>
+		</h3>
+		<span class="eyebrow shrink-0">{number} / {year}</span>
+	</div>
+	<p class="mt-2 text-muted">{client}</p>
+	<p class="mt-3 max-w-md leading-snug">{summary}</p>
+	{
+		tags.length > 0 && (
+			<ul class="mt-4 flex flex-wrap gap-2" aria-label="Tags">
+				{tags.map((tag) => (
+					<li class="rounded-full border border-line px-3 py-1 text-xs">{tag}</li>
+				))}
+			</ul>
+		)
+	}
+</a>
+
+<style>
+	.cover-art {
+		background:
+			radial-gradient(circle at 78% 22%, hsl(var(--h) 95% 72% / 0.9), transparent 45%),
+			linear-gradient(150deg, hsl(var(--h) 75% 52%), hsl(calc(var(--h) + 35) 80% 18%));
+		transition: transform 1.2s var(--ease-out-expo);
+	}
+	.orb {
+		width: 46%;
+		aspect-ratio: 1;
+		top: 14%;
+		left: 18%;
+		border: 1.5px solid hsl(var(--h) 100% 92% / 0.7);
+		transition: transform 1.2s var(--ease-out-expo);
+	}
+	.num {
+		font-size: clamp(6rem, 18vw, 15rem);
+		color: transparent;
+		-webkit-text-stroke: 1.5px hsl(var(--h) 100% 94% / 0.85);
+	}
+	.card:hover .cover-art,
+	.card:focus-visible .cover-art {
+		transform: scale(1.04);
+	}
+	.card:hover .orb,
+	.card:focus-visible .orb {
+		transform: translate(12%, -8%);
+	}
+	/* The title underline from .link-draw, triggered by the whole card. */
+	.card:hover .link-draw,
+	.card:focus-visible .link-draw {
+		background-size: 100% 1px;
+	}
+</style>

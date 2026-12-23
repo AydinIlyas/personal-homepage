@@ -1,0 +1,76 @@
+---
+/**
+ * Experience section (#experience): a ruled timeline of roles, newest
+ * first, followed by a toolkit of grouped skills.
+ *
+ * Each row: year range | role & organisation | location, plus a one-line
+ * summary. Rows draw an accent bar on hover. Ordering and date labels come
+ * from sortExperience / formatDateRange in src/lib/format.ts. A
+ * reversed year range in profile.ts throws at build time, by design.
+ */
+import { profile } from '../data/profile';
+import { formatDateRange, sortExperience } from '../lib/format';
+
+const entries = sortExperience(profile.experience);
+---
+
+<section id="experience" class="scroll-mt-20 border-t border-line" aria-labelledby="experience-title">
+	<div class="mx-auto max-w-[1400px] px-5 py-24 md:px-10 md:py-36">
+		<div class="mb-16 md:mb-20" data-reveal>
+			<h1 class="font-display text-mega font-light tracking-[-0.045em]">Experience</h1>
+			<!-- <p class="eyebrow mb-6">(03) Sik</p> -->
+			<h2 id="experience-title" class="font-display text-display font-light tracking-[-0.03em]">
+				A short <em>history</em>
+			</h2>
+		</div>
+
+		<ol class="border-b border-line">
+			{
+				entries.map((entry, i) => (
+					<li
+						class="row group relative grid gap-2 border-t border-line py-8 md:grid-cols-12 md:gap-10 md:py-10"
+						data-reveal
+						style={`--reveal-delay: ${i * 80}ms`}
+					>
+						<span class="bar absolute top-[-1px] left-0 h-px w-full origin-left bg-accent" aria-hidden="true" />
+						<p class="eyebrow tabular-nums md:col-span-3 md:pt-2">{formatDateRange(entry.start, entry.end)}</p>
+						<div class="md:col-span-6">
+							<h3 class="font-display text-3xl font-light tracking-tight transition-transform duration-700 ease-out-expo group-hover:translate-x-2 md:text-4xl">
+								{entry.role}
+							</h3>
+							<p class="mt-1 text-muted">{entry.org}</p>
+							<p class="mt-4 max-w-lg leading-snug">{entry.summary}</p>
+						</div>
+						<p class="text-sm text-muted md:col-span-3 md:pt-2 md:text-right">{entry.location}</p>
+					</li>
+				))
+			}
+		</ol>
+
+		<div class="mt-24 grid gap-12 md:grid-cols-3" data-reveal>
+			{
+				profile.toolkit.map((group) => (
+					<div>
+						<h3 class="eyebrow mb-5 !text-ink">{group.heading}</h3>
+						<ul class="space-y-2 font-display text-2xl font-light">
+							{group.items.map((item) => (
+								<li>{item}</li>
+							))}
+						</ul>
+					</div>
+				))
+			}
+		</div>
+	</div>
+</section>
+
+<style>
+	/* Accent rule that sweeps across the top border of a hovered row. */
+	.bar {
+		transform: scaleX(0);
+		transition: transform 0.9s var(--ease-out-expo);
+	}
+	.row:hover .bar {
+		transform: scaleX(1);
+	}
+</style>

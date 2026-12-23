@@ -1,0 +1,79 @@
+---
+/**
+ * Light/dark theme switch.
+ *
+ * Renders a toggle button: `aria-pressed="true"` means dark is on. The
+ * initial theme is set by the inline script in Layout.astro (before
+ * paint). This component only syncs the button state and handles clicks.
+ *
+ * Behaviour:
+ * - Click: flips `data-theme` on <html> and saves the choice to
+ *   localStorage under "theme". An explicit choice then beats the OS
+ *   setting on future visits.
+ * - Without a saved choice, it follows live OS theme changes.
+ * - localStorage can throw (privacy modes); we ignore that, so the theme
+ *   still switches for the current page.
+ *
+ * Multiple instances on a page are supported (all are kept in sync).
+ */
+---
+
+<button
+	type="button"
+	data-theme-toggle
+	aria-pressed="false"
+	aria-label="Dark theme"
+	title="Toggle dark theme"
+	class="group relative grid size-10 place-items-center rounded-full border border-line transition-colors hover:border-ink"
+>
+	<svg
+		viewBox="0 0 24 24"
+		width="18"
+		height="18"
+		aria-hidden="true"
+		class="transition-transform duration-700 ease-out-expo group-aria-pressed:rotate-180"
+	>
+		<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.5"></circle>
+		<path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor"></path>
+	</svg>
+</button>
+
+<script>
+	const KEY = 'theme';
+	type Theme = 'light' | 'dark';
+	const root = document.documentElement;
+	const buttons = document.querySelectorAll<HTMLButtonElement>('[data-theme-toggle]');
+
+	/** Applies a theme to <html> and mirrors it into every toggle's aria-pressed. */
+	function apply(theme: Theme) {
+		root.dataset.theme = theme;
+		buttons.forEach((b) => b.setAttribute('aria-pressed', String(theme === 'dark')));
+	}
+
+	function stored(): Theme | null {
+		try {
+			const v = localStorage.getItem(KEY);
+			return v === 'light' || v === 'dark' ? v : null;
+		} catch {
+			return null;
+		}
+	}
+
+	apply(root.dataset.theme === 'dark' ? 'dark' : 'light');
+
+	buttons.forEach((button) =>
+		button.addEventListener('click', () => {
+			const next: Theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+			apply(next);
+			try {
+				localStorage.setItem(KEY, next);
+			} catch {
+				/* storage unavailable: theme still applies for this page */
+			}
+		}),
+	);
+
+	window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
+		if (!stored()) apply(e.matches ? 'dark' : 'light');
+	});
+</script>

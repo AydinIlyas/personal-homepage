@@ -1,0 +1,48 @@
+---
+/**
+ * Sticky top bar: wordmark (links home), numbered section links and the
+ * theme toggle.
+ *
+ * Links are written as "/#section" (not "#section") so they also work
+ * from case-study pages, where the sections do not exist.
+ * On small screens the section links are hidden to keep the bar clean;
+ * the wordmark and toggle stay.
+ */
+import ThemeToggle from './ThemeToggle.astro';
+import { profile } from '../data/profile';
+import { indexLabel } from '../lib/format';
+
+const links = [
+	{ label: 'About', href: '/#about' },
+	{ label: 'Work', href: '/#work' },
+	{ label: 'Experience', href: '/#experience' },
+	{ label: 'Contact', href: '/#contact' },
+];
+const surname = profile.name.split(' ').slice(1).join(' ');
+---
+
+<header class="sticky top-0 z-50 border-b border-line bg-paper/80 backdrop-blur-md">
+	<div class="mx-auto flex h-16 max-w-[1400px] items-center justify-between gap-6 px-5 md:px-10">
+		<a href="/" class="font-display text-xl tracking-tight" aria-label={`${profile.name}, home`}>
+			{profile.firstName}
+			<span class="italic">{surname.charAt(0)}</span><span class="text-accent">.</span>
+		</a>
+		<nav aria-label="Sections" class="hidden md:block">
+			<ul class="flex items-center gap-8 text-sm">
+				{
+					links.map((link, i) => (
+						<li>
+							<a href={link.href} class="link-draw group inline-flex items-baseline gap-1.5">
+								<span class="text-[0.65rem] text-muted transition-colors group-hover:text-accent">
+									{indexLabel(i)}
+								</span>
+								{link.label}
+							</a>
+						</li>
+					))
+				}
+			</ul>
+		</nav>
+		<ThemeToggle />
+	</div>
+</header>

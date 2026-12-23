@@ -1,0 +1,86 @@
+---
+/**
+ * About section (#about): section label, an abstract "portrait" composition,
+ * the bio (first paragraph gets a drop cap) and a row of large stats.
+ *
+ * The portrait is a placeholder: an inline SVG of geometric shapes plus
+ * the owner's initials, drawn in theme colours so it works in light and
+ * dark. Replace it with an <Image> from astro:assets once a real photo exists.
+ *
+ * Reveal: blocks use [data-reveal] (see src/scripts/reveal.ts), staggered
+ * with --reveal-delay.
+ */
+import { profile } from '../data/profile';
+
+const initials = profile.name
+	.split(' ')
+	.map((part) => part.charAt(0))
+	.join('');
+---
+
+<section id="about" class="scroll-mt-20" aria-labelledby="about-title">
+	<div class="mx-auto grid max-w-[1400px] gap-12 px-5 py-24 md:grid-cols-12 md:gap-10 md:px-10 md:py-36">
+		<div class="md:col-span-12" data-reveal>
+			<p class="eyebrow mb-6">(01) About</p>
+			<h2 id="about-title" class="max-w-5xl font-display text-display font-light tracking-[-0.03em] text-balance">
+				Design that edits <em class="text-accent">before</em> it decorates.
+			</h2>
+		</div>
+
+		<figure class="md:col-span-5" data-reveal style="--reveal-delay: 100ms">
+			<div class="portrait relative aspect-[4/5] overflow-hidden rounded-sm bg-paper-2">
+				<svg viewBox="0 0 400 500" class="absolute inset-0 size-full" role="img" aria-label="Abstract portrait placeholder">
+					<rect x="40" y="300" width="320" height="160" class="fill-ink"></rect>
+					<circle cx="250" cy="190" r="120" class="fill-accent mix-blend-multiply dark:mix-blend-screen"></circle>
+					<rect x="60" y="60" width="150" height="230" fill="none" class="stroke-ink" stroke-width="2"></rect>
+					<line x1="0" y1="300" x2="400" y2="300" class="stroke-ink" stroke-width="1"></line>
+					<text x="60" y="430" class="fill-paper font-display text-[110px] italic">{initials}</text>
+				</svg>
+			</div>
+			<figcaption class="eyebrow mt-3">Fig. 1: Portrait (placeholder)</figcaption>
+		</figure>
+
+		<div class="flex flex-col justify-between gap-14 md:col-span-6 md:col-start-7">
+			<div class="bio space-y-5 text-lg leading-relaxed md:text-xl" data-reveal style="--reveal-delay: 200ms">
+				{profile.bio.map((paragraph) => <p>{paragraph}</p>)}
+			</div>
+
+			<dl class="grid grid-cols-3 gap-6 border-t border-line pt-8">
+				{
+					profile.stats.map((stat, i) => (
+						<div data-reveal style={`--reveal-delay: ${300 + i * 100}ms`}>
+							<dt class="eyebrow mt-2">{stat.label}</dt>
+							<dd class="font-display text-5xl font-light tracking-tight md:text-6xl">{stat.value}</dd>
+						</div>
+					))
+				}
+			</dl>
+		</div>
+	</div>
+</section>
+
+<style>
+	/* <dt> comes first in the markup for semantics; show the number above it. */
+	dl > div {
+		display: flex;
+		flex-direction: column-reverse;
+	}
+
+	/* Editorial drop cap on the first paragraph. */
+	.bio p:first-child::first-letter {
+		float: left;
+		font-family: var(--font-display);
+		font-size: 4.6em;
+		line-height: 0.8;
+		padding: 0.06em 0.12em 0 0;
+		color: var(--accent);
+		font-style: italic;
+	}
+
+	.portrait svg {
+		transition: transform 1.2s var(--ease-out-expo);
+	}
+	.portrait:hover svg {
+		transform: scale(1.03) rotate(-0.5deg);
+	}
+</style>

@@ -1,0 +1,158 @@
+---
+/**
+ * Case-study page: /work/<slug>/, one per entry in the `work` collection.
+ *
+ * getStaticPaths builds every page at build time, in the same order as the
+ * homepage grid (sortProjects). Each page also gets the next project
+ * (wrapping around to the first) for the "Next project" link at the bottom.
+ *
+ * Body: the entry's Markdown, rendered with `render()`. Its HTML is styled
+ * by the `.case-body :global(...)` rules below. We use plain CSS rather
+ * than a typography plugin, which would be an extra dependency.
+ */
+import type { GetStaticPaths } from 'astro';
+import { getCollection, render, type CollectionEntry } from 'astro:content';
+import Layout from '../../layouts/Layout.astro';
+import { indexLabel, sortProjects } from '../../lib/format';
+
+export const getStaticPaths = (async () => {
+	const projects = sortProjects(await getCollection('work'));
+	return projects.map((project, i) => ({
+		params: { slug: project.id },
+		props: {
+			project,
+			index: i,
+			next: projects[(i + 1) % projects.length],
+		},
+	}));
+}) satisfies GetStaticPaths;
+
+interface Props {
+	project: CollectionEntry<'work'>;
+	index: number;
+	next: CollectionEntry<'work'>;
+}
+
+const { project, index, next } = Astro.props;
+const { title, client, year, role, tags, summary, hue } = project.data;
+const { Content } = await render(project);
+
+const meta = [
+	{ label: 'Client', value: client },
+	{ label: 'Year', value: String(year) },
+	{ label: 'Role', value: role },
+	{ label: 'Tags', value: tags.join(', ') },
+];
+---
+
+<Layout title={title} description={summary}>
+	<article style={`--h: ${hue}`}>
+		<header class="mx-auto max-w-[1400px] px-5 pt-14 md:px-10 md:pt-20">
+			<a href="/#work" class="eyebrow link-draw hover:!text-ink">← All work</a>
+			<p class="eyebrow mt-10" data-reveal>Case study {indexLabel(index)}</p>
+			<h1 class="mt-4 font-display text-mega font-light tracking-[-0.045em]" data-reveal style="--reveal-delay: 80ms">
+				{title}<span class="text-accent">.</span>
+			</h1>
+
+			<div class="mt-12 grid gap-10 border-t border-line pt-8 md:grid-cols-12" data-reveal style="--reveal-delay: 160ms">
+				<p class="text-xl leading-snug text-balance md:col-span-6 md:text-2xl">{summary}</p>
+				<dl class="grid grid-cols-2 gap-6 md:col-span-5 md:col-start-8">
+					{
+						meta.map((item) => (
+							<div>
+								<dt class="eyebrow mb-1">{item.label}</dt>
+								<dd>{item.value}</dd>
+							</div>
+						))
+					}
+				</dl>
+			</div>
+		</header>
+
+		<div class="mx-auto mt-16 max-w-[1400px] px-5 md:px-10" data-reveal>
+			<div class="cover relative aspect-[16/8] overflow-hidden rounded-sm" aria-hidden="true">
+				<span class="orb absolute rounded-full"></span>
+				<span class="num absolute right-6 bottom-[-0.14em] font-display leading-none font-light">{indexLabel(index)}</span>
+			</div>
+		</div>
+
+		<div class="mx-auto grid max-w-[1400px] px-5 py-24 md:grid-cols-12 md:px-10 md:py-32">
+			<div class="case-body md:col-span-7 md:col-start-4" data-reveal>
+				<Content />
+			</div>
+		</div>
+	</article>
+
+	<nav aria-label="Next project" class="border-t border-line">
+		<a href={`/work/${next.id}/`} class="next group mx-auto block max-w-[1400px] px-5 py-20 md:px-10 md:py-28">
+			<span class="eyebrow">Next project →</span>
+			<span class="mt-4 block font-display text-display font-light tracking-[-0.03em] transition-transform duration-700 ease-out-expo group-hover:translate-x-4">
+				{next.data.title}
+				<em class="text-accent opacity-0 transition-opacity duration-500 group-hover:opacity-100">→</em>
+			</span>
+		</a>
+	</nav>
+</Layout>
+
+<style>
+	/* Same generated-cover recipe as ProjectCard, at a cinematic ratio. */
+	.cover {
+		background:
+			radial-gradient(circle at 80% 25%, hsl(var(--h) 95% 72% / 0.9), transparent 45%),
+			linear-gradient(150deg, hsl(var(--h) 75% 52%), hsl(calc(var(--h) + 35) 80% 18%));
+	}
+	.orb {
+		width: 32%;
+		aspect-ratio: 1;
+		top: 12%;
+		left: 10%;
+		border: 1.5px solid hsl(var(--h) 100% 92% / 0.7);
+	}
+	.num {
+		font-size: clamp(8rem, 24vw, 22rem);
+		color: transparent;
+		-webkit-text-stroke: 1.5px hsl(var(--h) 100% 94% / 0.85);
+	}
+
+	/* Long-form text styling for the rendered Markdown. */
+	.case-body {
+		font-size: 1.15rem;
+		line-height: 1.7;
+	}
+	.case-body :global(h2) {
+		font-family: var(--font-display);
+		font-weight: 300;
+		font-size: clamp(1.9rem, 3vw, 2.6rem);
+		line-height: 1.1;
+		letter-spacing: -0.02em;
+		margin: 3.5rem 0 1rem;
+	}
+	.case-body :global(h2:first-child) {
+		margin-top: 0;
+	}
+	.case-body :global(p),
+	.case-body :global(ul) {
+		margin: 0 0 1.25rem;
+	}
+	.case-body :global(ul) {
+		padding-left: 0;
+		list-style: none;
+	}
+	.case-body :global(li) {
+		border-top: 1px solid var(--line);
+		padding: 0.6rem 0;
+	}
+	.case-body :global(li::before) {
+		content: '→ ';
+		color: var(--accent);
+	}
+	.case-body :global(blockquote) {
+		margin: 3rem 0;
+		padding-left: 1.5rem;
+		border-left: 2px solid var(--accent);
+		font-family: var(--font-display);
+		font-style: italic;
+		font-size: 1.6rem;
+		line-height: 1.3;
+	}
+</style>

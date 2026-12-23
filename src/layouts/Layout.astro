@@ -1,23 +1,84 @@
+---
+/**
+ * Page shell shared by every route.
+ *
+ * Responsibilities:
+ * - <head>: meta tags, fonts (self-hosted Fontsource packages) and global CSS.
+ * - Theme: an inline, render-blocking script sets `data-theme` on <html>
+ *   BEFORE first paint, from localStorage ("light" | "dark") or the OS
+ *   preference. That avoids a flash of the wrong theme. It must stay
+ *   `is:inline` (Astro would otherwise bundle and defer it).
+ *   The same script adds the `js` class that enables scroll-reveal hiding,
+ *   so with JS disabled all content stays visible.
+ * - Chrome: the site header and footer wrap the page content (default slot).
+ *
+ * Props:
+ * - title: page-specific title; the owner's name is appended. Omit on the homepage.
+ * - description: meta description; defaults to the profile tagline.
+ */
+import '@fontsource-variable/fraunces/full.css';
+import '@fontsource-variable/fraunces/full-italic.css';
+import '@fontsource-variable/inter-tight';
+import '../styles/global.css';
+import SiteHeader from '../components/SiteHeader.astro';
+import SiteFooter from '../components/SiteFooter.astro';
+import { profile } from '../data/profile';
+
+interface Props {
+	title?: string;
+	description?: string;
+}
+
+const { title, description = profile.tagline } = Astro.props;
+const fullTitle = title ? `${title} | ${profile.name}` : `${profile.name}: ${profile.role}`;
+---
+
 <!doctype html>
 <html lang="en">
 	<head>
 		<meta charset="utf-8" />
-		<meta name="viewport" content="width=device-width" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 		<link rel="icon" href="/favicon.ico" />
 		<meta name="generator" content={Astro.generator} />
-		<title>Astro Basics</title>
+		<title>{fullTitle}</title>
+		<meta name="description" content={description} />
+		<meta property="og:title" content={fullTitle} />
+		<meta property="og:description" content={description} />
+		<meta name="theme-color" content="#f3f0e8" media="(prefers-color-scheme: light)" />
+		<meta name="theme-color" content="#0f0f0e" media="(prefers-color-scheme: dark)" />
+		<script is:inline>
+			(function () {
+				var root = document.documentElement;
+				var stored = null;
+				try {
+					stored = localStorage.getItem('theme');
+				} catch (e) {}
+				var theme =
+					stored === 'light' || stored === 'dark'
+						? stored
+						: window.matchMedia('(prefers-color-scheme: dark)').matches
+							? 'dark'
+							: 'light';
+				root.dataset.theme = theme;
+				root.classList.add('js');
+			})();
+		</script>
 	</head>
-	<body>
-		<slot />
+	<body class="grain min-h-dvh bg-paper text-ink">
+		<a
+			href="#main"
+			class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[70] focus:bg-accent focus:px-4 focus:py-2 focus:text-accent-ink"
+			>Skip to content</a
+		>
+		<SiteHeader />
+		<main id="main">
+			<slot />
+		</main>
+		<SiteFooter />
+		<script>
+			import { initReveal } from '../scripts/reveal';
+			initReveal();
+		</script>
 	</body>
 </html>
-
-<style>
-	html,
-	body {
-		margin: 0;
-		width: 100%;
-		height: 100%;
-	}
-</style>

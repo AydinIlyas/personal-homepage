@@ -1,0 +1,68 @@
+---
+/**
+ * Site footer and contact section (#contact), shown on every page.
+ *
+ * A huge call-to-action line, the email as a big link that slides an accent
+ * underline in on hover, social links, and a bottom bar with the copyright
+ * and a back-to-top link. All values come from src/data/profile.ts.
+ */
+import { profile } from '../data/profile';
+
+const year = new Date().getFullYear();
+---
+
+<footer id="contact" class="scroll-mt-20 border-t border-line" aria-labelledby="contact-title">
+	<div class="mx-auto max-w-[1400px] px-5 pt-24 pb-10 md:px-10 md:pt-36">
+		<p class="eyebrow mb-6" data-reveal>(04) Contact</p>
+		<h2 id="contact-title" class="font-display text-mega font-light tracking-[-0.045em]" data-reveal>
+			Let's make<br />something <em class="text-accent">good.</em>
+		</h2>
+
+		<div class="mt-16 grid gap-12 md:mt-24 md:grid-cols-12 md:items-end" data-reveal>
+			<div class="md:col-span-7">
+				<p class="mb-3 text-muted">Write to me</p>
+				<a
+					href={`mailto:${profile.email}`}
+					class="email inline-block font-display text-3xl font-light tracking-tight break-all md:text-6xl"
+				>
+					{profile.email}
+				</a>
+			</div>
+			<ul class="flex flex-wrap gap-x-8 gap-y-3 md:col-span-5 md:justify-end">
+				{
+					profile.socials.map((social) => (
+						<li>
+							<a href={social.href} class="link-draw" rel="me noopener" target="_blank">
+								{social.label} <span aria-hidden="true">↗</span>
+								<span class="sr-only">(opens in a new tab)</span>
+							</a>
+						</li>
+					))
+				}
+			</ul>
+		</div>
+
+		<div class="eyebrow mt-24 flex flex-wrap justify-between gap-4 border-t border-line pt-6">
+			<span>© {year} {profile.name}</span>
+			<span>Placeholder content, all names fictional</span>
+			<a href="#main" class="link-draw">Back to top ↑</a>
+		</div>
+	</div>
+</footer>
+
+<style>
+	.email {
+		background-image: linear-gradient(var(--accent), var(--accent));
+		background-size: 0% 3px;
+		background-position: 0 100%;
+		background-repeat: no-repeat;
+		transition:
+			background-size 0.7s var(--ease-out-expo),
+			color 0.3s;
+	}
+	.email:hover,
+	.email:focus-visible {
+		background-size: 100% 3px;
+		color: var(--accent);
+	}
+</style>
