@@ -1,0 +1,11 @@
+// Cloudflare Workers deploy config, read by `npx wrangler deploy`.
+// The site is static: there is no Worker script, only the files that
+// `npm run build` writes to dist/.
+// "name" must match the project name in the Cloudflare dashboard.
+{
+  "name": "personal-homepage",
+  "compatibility_date": "2026-12-23",
+  "assets": {
+    "directory": "./dist"
+  }
+}
